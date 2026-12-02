@@ -140,6 +140,7 @@ public class AuthController {
 			@RequestParam(
 					value = "fromAttackSimulator",
 					required = false)
+			String fromDictionaryAttack,
 			String fromAttackSimulator,
 			HttpServletRequest request,
 			HttpServletResponse response,
@@ -147,7 +148,7 @@ public class AuthController {
 
 		Optional<User> optionalUser =
 				userRepository.findByUsername(username);
-		if(now_Lock) {
+		if(now_Lock && !"true".equals(fromDictionaryAttack)) {
 			model.addAttribute(
 					"error",
 					"アカウントが永久にロックされています。");
@@ -171,7 +172,9 @@ public class AuthController {
 			model.addAttribute(
 					"error",
 					"ユーザー名またはパスワードが正しくありません");
-			 Misslogin();//失敗回数カウントなど
+			if(!"true".equals(fromDictionaryAttack)) {
+				 Misslogin();//失敗回数カウントなど	
+			}
 			 return "login/one-stage";
 		}
 
@@ -1370,89 +1373,6 @@ public class AuthController {
 
 		return "redirect:/home";
 	}
-
-	// =========================================================
-	// AttackSimulator用
-	// 二要素認証 Email OTP確認
-	// =========================================================
-
-//	@PostMapping("/login/two-factor/verify-otp")
-//	@ResponseBody
-//	public String verifyTwoFactorAttackOtp(
-//	        @RequestParam String otp,
-//	        HttpServletRequest request,
-//	        HttpServletResponse response) {
-//
-//	    HttpSession session = request.getSession(false);
-//
-//	    if (session == null) {
-//	        return "OTP_FAILED";
-//	    }
-//
-//	    // =========================================
-//	    // 二要素認証対象ユーザー取得
-//	    // =========================================
-//	    Object usernameObject =
-//	            session.getAttribute("twoFactorUsername");
-//
-//	    if (usernameObject == null) {
-//	        return "OTP_FAILED";
-//	    }
-//
-//	    String username =
-//	            usernameObject.toString();
-//
-//	    // =========================================
-//	    // AttackSimulatorからの認証か確認
-//	    // =========================================
-//	    Object attackSimulatorObject =
-//	            session.getAttribute("fromAttackSimulator");
-//
-//	    if (!Boolean.TRUE.equals(attackSimulatorObject)) {
-//	        return "OTP_FAILED";
-//	    }
-//
-//	    // =========================================
-//	    // 保存されているOTPを取得
-//	    // =========================================
-//	    String savedCode =
-//	            verificationCodeService.getCode(session);
-//
-//	    if (savedCode == null) {
-//	        return "OTP_FAILED";
-//	    }
-//
-//	    // =========================================
-//	    // OTP確認
-//	    // =========================================
-//	    boolean verified =
-//	            verificationCodeService.verifyCode(
-//	                    session,
-//	                    otp);
-//
-//	    if (!verified) {
-//	        return "OTP_FAILED";
-//	    }
-//
-//	    // =========================================
-//	    // AttackSimulator用ログインチケット発行
-//	    // =========================================
-//	    String ticket =
-//	            attackLoginTicketService.createTicket(username);
-//
-//	    // =========================================
-//	    // OTP・認証情報を削除
-//	    // =========================================
-//	    verificationCodeService.clearCode(session);
-//
-//	    session.removeAttribute("twoFactorUsername");
-//	    session.removeAttribute("fromAttackSimulator");
-//
-//	    // =========================================
-//	    // AttackSimulatorへ成功通知
-//	    // =========================================
-//	    return "redirect:/attack-login?ticket=" + ticket;
-//	}
 	
 
 	// =========================================================
@@ -1572,72 +1492,7 @@ public class AuthController {
 		return false;
 	}
 	
-	// =========================================================
-	// ユーザー登録
-	// =========================================================
 
-	//    @PostMapping("/register")
-	//    public String registerUser(
-	//            @RequestParam String username,
-	//            @RequestParam String password,
-	//            @RequestParam String password2,
-	//            @RequestParam String password3,
-	//            @RequestParam String email,
-	//            HttpSession session,
-	//            Model model) {
-	//
-	//        // ユーザー名重複確認
-	//        if (userRepository.existsByUsername(username)) {
-	//
-	//            model.addAttribute(
-	//                    "error",
-	//                    "そのユーザー名はすでに使用されています");
-	//
-	//            return "register";
-	//        }
-	//
-	////        // メールアドレス重複確認
-	////        if (userRepository.existsByEmail(email)) {
-	////
-	////            model.addAttribute(
-	////                    "error",
-	////                    "そのメールアドレスはすでに使用されています");
-	////
-	////            return "register";
-	////        }
-	//
-	//        // ユーザー作成
-	//        User user = new User();
-	//
-	//        user.setUsername(username);
-	//
-	//        user.setPassword(
-	//                passwordEncoder.encode(password));
-	//
-	//        user.setPassword2(
-	//                passwordEncoder.encode(password2));
-	//
-	//        user.setPassword3(
-	//                passwordEncoder.encode(password3));
-	//
-	//        user.setEmail(email);
-	//
-	//        // TOTP秘密鍵生成
-	//        String secretKey =
-	//                totpService.generateSecretKey();
-	//
-	//        user.setTotpSecret(secretKey);
-	//
-	//        // DB保存
-	//        userRepository.save(user);
-	//
-	//        // TOTP登録用ユーザー名を保存
-	//        session.setAttribute(
-	//                "totpRegisterUsername",
-	//                username);
-	//
-	//        return "redirect:/register/totp";
-	//    }
 
 	// =========================================================
 	// ユーザー登録
@@ -1695,216 +1550,6 @@ public class AuthController {
 		return "redirect:/auth";
 	}
 
-
-	// =========================================================
-	// Google Authenticator登録画面
-	// =========================================================
-
-	//    @GetMapping("/register/totp")
-	//    public String registerTotp(
-	//            HttpSession session,
-	//            Model model) {
-	//
-	//        Object usernameObject =
-	//                session.getAttribute(
-	//                        "totpRegisterUsername");
-	//
-	//        if (usernameObject == null) {
-	//            return "redirect:/register";
-	//        }
-	//
-	//        String username =
-	//                usernameObject.toString();
-	//
-	//        Optional<User> optionalUser =
-	//                userRepository.findByUsername(username);
-	//
-	//        if (optionalUser.isEmpty()) {
-	//            return "redirect:/register";
-	//        }
-	//
-	//        User user = optionalUser.get();
-	//
-	//        String secretKey =
-	//                user.getTotpSecret();
-	//
-	//        String qrCodeUrl =
-	//                totpService.generateQrCodeUrl(
-	//                        "NewAuthLab",
-	//                        user.getUsername(),
-	//                        secretKey);
-	//
-	//        model.addAttribute(
-	//                "username",
-	//                user.getUsername());
-	//
-	//        model.addAttribute(
-	//                "secretKey",
-	//                secretKey);
-	//
-	//        model.addAttribute(
-	//                "qrCodeUrl",
-	//                qrCodeUrl);
-	//
-	//        return "register/totp";
-	//    }
-
-
-	// =========================================================
-	// Google Authenticator登録確認
-	// =========================================================
-
-	//    @PostMapping("/register/totp/verify")
-	//    public String verifyRegisterTotp(
-	//            @RequestParam String code,
-	//            HttpSession session,
-	//            Model model) {
-	//
-	//        Object usernameObject =
-	//                session.getAttribute(
-	//                        "totpRegisterUsername");
-	//
-	//        if (usernameObject == null) {
-	//
-	//            model.addAttribute(
-	//                    "error",
-	//                    "登録情報が見つかりません。もう一度登録してください");
-	//
-	//            return "redirect:/register";
-	//        }
-	//
-	//        String username =
-	//                usernameObject.toString();
-	//
-	//        Optional<User> optionalUser =
-	//                userRepository.findByUsername(username);
-	//
-	//        if (optionalUser.isEmpty()) {
-	//
-	//            model.addAttribute(
-	//                    "error",
-	//                    "ユーザーが見つかりません");
-	//
-	//            return "redirect:/register";
-	//        }
-	//
-	//        User user = optionalUser.get();
-	//
-	//        int totpCode;
-	//
-	//        try {
-	//
-	//            totpCode =
-	//                    Integer.parseInt(code);
-	//
-	//        } catch (NumberFormatException e) {
-	//
-	//            model.addAttribute(
-	//                    "error",
-	//                    "認証コードは数字6桁で入力してください");
-	//
-	//            return "register-totp";
-	//        }
-	//
-	//        boolean verified =
-	//                totpService.verifyCode(
-	//                        user.getTotpSecret(),
-	//                        totpCode);
-	//
-	//        if (!verified) {
-	//
-	//            model.addAttribute(
-	//                    "error",
-	//                    "認証コードが正しくありません");
-	//
-	//            return "register-totp";
-	//        }
-	//
-	//        // TOTP登録完了
-	//        session.removeAttribute(
-	//                "totpRegisterUsername");
-	//
-	//        return "redirect:/auth";
-	//    }
-
-
-	// =========================================================
-	// Google Authenticator確認画面
-	// =========================================================
-
-	//    @GetMapping("/register/totp/verify")
-	//    public String registerTotpVerifyPage() {
-	//        return "register-totp";
-	//    }
-
-
-	// =========================================================
-	// TOTP QRコード
-	// =========================================================
-
-	//    @GetMapping("/register/totp/qr")
-	//    public ResponseEntity<byte[]> registerTotpQr(
-	//            HttpSession session) {
-	//
-	//        Object usernameObject =
-	//                session.getAttribute(
-	//                        "totpRegisterUsername");
-	//
-	//        if (usernameObject == null) {
-	//            return ResponseEntity.notFound().build();
-	//        }
-	//
-	//        String username =
-	//                usernameObject.toString();
-	//
-	//        Optional<User> optionalUser =
-	//                userRepository.findByUsername(username);
-	//
-	//        if (optionalUser.isEmpty()) {
-	//            return ResponseEntity.notFound().build();
-	//        }
-	//
-	//        User user = optionalUser.get();
-	//
-	//        String secretKey =
-	//                user.getTotpSecret();
-	//
-	//        if (secretKey == null ||
-	//                secretKey.isBlank()) {
-	//
-	//            return ResponseEntity.notFound().build();
-	//        }
-	//
-	//        String qrCodeUrl =
-	//                totpService.generateQrCodeUrl(
-	//                        "NewAuthLab",
-	//                        user.getUsername(),
-	//                        secretKey);
-	//
-	//        try {
-	//
-	//            byte[] qrCodeImage =
-	//                    qrCodeService.generateQrCode(
-	//                            qrCodeUrl,
-	//                            300,
-	//                            300);
-	//
-	//            return ResponseEntity
-	//                    .ok()
-	//                    .contentType(MediaType.IMAGE_PNG)
-	//                    .body(qrCodeImage);
-	//
-	//        } catch (WriterException | IOException e) {
-	//
-	//            return ResponseEntity
-	//                    .internalServerError()
-	//                    .build();
-	//        }
-	//    }
-	
-	// =========================================================
-	// 有効期限が切れているかの確認＿なぎ
-	// =========================================================
 	// =========================================================
 	// OTP有効期限チェック
 	// =========================================================
